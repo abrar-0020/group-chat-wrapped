@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wrapped">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Group Chat Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #0d0d12; --ink: #f5f2ec; --mute: #9a98a6; --line: #2a2933; --panel: #17161d; --hot: #ff5e3a;
+  --display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { height: 100%; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* landing */
+#landing { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 28px; padding-block: 8px; }
+.kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); font-weight: 700; }
+h1.hero { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 12vw, 92px); line-height: .94; letter-spacing: -.03em; margin: 0; text-wrap: balance; }
+h1.hero span { display: inline-block; padding: 0 .14em; border-radius: .12em; color: #1a0b08; animation: heroIn .9s cubic-bezier(.2,1.2,.3,1) both; }
+h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { background: #c8f169; animation-delay: .35s; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(20px) rotate(-3deg) scale(.9); } to { opacity: 1; transform: none; } }
+.lede { color: var(--mute); max-width: 52ch; margin: 0; }
+.drop { border: 2px dashed var(--line); border-radius: 18px; padding: 28px 20px; background: var(--panel); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; transition: border-color .15s, background .15s; cursor: pointer; }
+.drop.over { border-color: var(--hot); background: #1f1a1a; }
+.drop strong { font-family: var(--display); font-size: 22px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { background: var(--ink); color: #111; border: 0; border-radius: 999px; padding: 11px 20px; font-weight: 700; cursor: pointer; display: inline-block; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.steps li { background: var(--panel); border-radius: 14px; padding: 14px 16px; color: var(--mute); font-size: 14px; min-width: 0; }
+.steps b { color: var(--ink); display: block; margin-bottom: 2px; }
+#err { color: #ff9d8a; min-height: 1.4em; margin: 0; font-size: 14px; }
+.fine { font-size: 13px; color: var(--mute); margin: 0; }
+
+/* story */
+#story { width: 100%; max-width: 440px; height: min(calc(100dvh - 40px), 860px); min-height: 520px; display: flex; flex-direction: column; gap: 10px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.topbar select { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.topbar .btn { padding: 7px 14px; font-size: 14px; }
+.stage { --dur: 6500ms; --pfg: #1a0b08; position: relative; flex: 1; min-height: 0; border-radius: 26px; overflow: hidden; background: #111; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.prog { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; gap: 4px; z-index: 5; pointer-events: none; }
+.prog i { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--pfg) 25%, transparent); overflow: hidden; }
+.prog b { display: block; height: 100%; width: 0; background: var(--pfg); }
+.prog i.done b { width: 100%; }
+.prog i.cur b { animation: fill var(--dur) linear forwards; }
+@keyframes fill { to { width: 100%; } }
+.stage.paused .prog i.cur b, .stage.paused .slide.on *, .stage.paused .slide.on { animation-play-state: paused; }
+
+.slide { position: absolute; inset: 0; padding: 58px 24px 30px; display: flex; flex-direction: column; justify-content: center; gap: 16px; background: var(--sbg); color: var(--sfg); overflow: hidden;
+  opacity: 0; visibility: hidden; transform: translateX(9%) scale(.98);
+  transition: opacity .45s ease, transform .6s cubic-bezier(.2,.8,.2,1), visibility 0s linear .6s; }
+.slide.past { transform: translateX(-9%) scale(.98); }
+.slide.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.slide > .rv { position: relative; z-index: 1; opacity: 0; }
+.slide.on > .rv { animation: rv .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * .14s + .15s); }
+@keyframes rv { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.55) rotate(-5deg); } to { opacity: 1; transform: none; } }
+.slide.on > .rv.big { animation-name: pop; animation-duration: 1s; animation-timing-function: cubic-bezier(.2,1.35,.3,1); }
+
+.blob { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--sfg) 22%, transparent), transparent 68%); animation: drift 9s ease-in-out infinite alternate; }
+.b1 { width: 340px; height: 340px; top: -100px; right: -120px; }
+.b2 { width: 280px; height: 280px; bottom: -90px; left: -100px; animation-duration: 11s; animation-delay: -4s; }
+@keyframes drift { to { transform: translate(-34px, 44px) scale(1.18); } }
+.rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.rain span { position: absolute; top: -70px; font-size: 30px; animation: none; }
+.slide.on .rain span { animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(1000px) rotate(360deg); } }
+
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0; opacity: .75; }
+.big { font-family: var(--display); font-weight: 800; letter-spacing: -.035em; line-height: .92; margin: 0; font-size: clamp(54px, 18vw, 92px); overflow-wrap: anywhere; }
+.mid { font-family: var(--display); font-weight: 800; letter-spacing: -.025em; line-height: 1; margin: 0; font-size: clamp(30px, 9vw, 44px); overflow-wrap: anywhere; text-wrap: balance; }
+.sub { margin: 0; font-size: 17px; max-width: 30ch; }
+.sub b { font-weight: 700; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 6px; }
+.stats div { min-width: 0; }
+.stats strong { display: block; font-family: var(--display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 13px; opacity: .75; }
+.bars { display: flex; flex-direction: column; gap: 12px; }
+.bar { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: end; min-width: 0; }
+.bar .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bar .ct { font-variant-numeric: tabular-nums; font-size: 14px; opacity: .8; }
+.bar .tr { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--sfg) 16%, transparent); overflow: hidden; }
+.bar .tr i { display: block; height: 100%; background: var(--sfg); border-radius: 6px; transform-origin: left; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 170px; }
+.hours i { flex: 1; min-width: 0; background: color-mix(in srgb, var(--sfg) 35%, transparent); border-radius: 3px 3px 0 0; transform-origin: bottom; }
+.hours i.pk { background: var(--sfg); }
+.hlab { display: flex; justify-content: space-between; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
+.emojis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.emojis div { background: color-mix(in srgb, var(--sfg) 12%, transparent); border-radius: 16px; padding: 12px 6px; text-align: center; min-width: 0; }
+.emojis em { display: block; font-style: normal; font-size: 40px; line-height: 1.15; }
+.emojis span { font-size: 13px; font-variant-numeric: tabular-nums; opacity: .8; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border-radius: 999px; padding: 6px 14px; background: color-mix(in srgb, var(--sfg) 14%, transparent); font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip small { font-weight: 400; opacity: .7; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.chip.t1 { background: var(--sfg); color: var(--sbg); font-size: 26px; padding: 8px 20px; }
+.chip.t2 { font-size: 20px; padding: 7px 16px; }
+.slide.on .chip { animation: chipIn .6s cubic-bezier(.2,1.4,.3,1) both; animation-delay: calc(var(--d, 0) * .08s + .5s); }
+@keyframes chipIn { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+.slide.on .emojis div { animation: chipIn .6s cubic-bezier(.2,1.4,.3,1) both; animation-delay: calc(var(--d, 0) * .09s + .5s); }
+.slide.on .awards div { animation: chipIn .6s cubic-bezier(.2,1.4,.3,1) both; animation-delay: calc(var(--d, 0) * .09s + .5s); }
+.awards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.awards div { background: color-mix(in srgb, var(--sfg) 12%, transparent); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.awards small { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; font-weight: 700; }
+.awards b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awards span { font-size: 12px; opacity: .75; }
+.slide.on .bar .tr i { animation: grow .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * .12s + .6s); }
+.slide.on .hours i { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * .03s + .5s); }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.shareimg { background: var(--sfg); color: var(--sbg); align-self: flex-start; margin-top: 6px; position: relative; z-index: 2; }
+.hint { font-size: 13px; color: var(--mute); text-align: center; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .blob, .rain span, h1.hero span { animation: none !important; }
+  .slide.on > .rv, .slide.on .chip, .slide.on .emojis div, .slide.on .awards div, .slide.on .bar .tr i, .slide.on .hours i { animation-duration: .01s !important; animation-delay: 0s !important; }
+}
+</style>
+</head>
+<body>
+
+<main id="landing">
+  <div class="kicker">Group chat, wrapped</div>
+  <h1 class="hero">Who really runs <span class="a">the group</span> chat? Find <span class="b">out.</span></h1>
+  <p class="lede">Drop in an exported WhatsApp chat and get an animated story: top talkers, the busiest hour, night owls, longest streak, favourite emojis and more.</p>
+  <label class="drop" id="drop" for="file">
+    <strong>Drop your chat file here</strong>
+    <span class="fine">The .txt or the .zip, straight from WhatsApp</span>
+    <span class="row">
+      <span class="btn">Choose file</span>
+      <button class="btn ghost" type="button" id="demoBtn">Try with sample chat</button>
+    </span>
+    <input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" hidden>
+  </label>
+  <p id="err" role="status"></p>
+  <ol class="steps">
+    <li><b>1. Open the group</b>Tap the group name at the top.</li>
+    <li><b>2. Export chat</b>Choose Export chat, then Without media.</li>
+    <li><b>3. Open it here</b>Pick the file above. Zip files work too, no need to unzip.</li>
+  </ol>
+  <p class="fine">Your chat is read inside this page only. Nothing is uploaded or saved. Dates like 03/12/26 are read as day first unless the file shows otherwise.</p>
+</main>
+
+<section id="story" hidden>
+  <div class="topbar">
+    <select id="yearSel" aria-label="Period"></select>
+    <span class="row">
+      <button class="btn ghost" type="button" id="rename">Rename</button>
+      <button class="btn ghost" type="button" id="again">New chat</button>
+    </span>
+  </div>
+  <div class="stage" id="stage">
+    <div class="prog" id="prog"></div>
+  </div>
+  <p class="hint">Tap right or left to move. Hold to pause. Last slide has a share button.</p>
+</section>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fmt = function (n) { return Number(n).toLocaleString('en-IN'); };
+  var cnt = function (n, dec) { return '<span data-count="' + n + '"' + (dec ? ' data-dec="' + dec + '"' : '') + '>' + (dec ? Number(n).toFixed(dec) : fmt(n)) + '</span>'; };
+
+  var LINE = /^\[?(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp]\.?\s?[Mm]\.?)?\]?\s*(?:-\s*)?([^:\n]{1,60}?):\s([\s\S]*)$/;
+  var TS = /^\[?\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+\d{1,2}[:.]\d{2}/;
+
+  function parse(text) {
+    text = text.replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '').replace(/[\u202f\u00a0]/g, ' ');
+    var raw = [], cur = null;
+    text.split(/\r?\n/).forEach(function (line) {
+      var m = LINE.exec(line);
+      if (m) { cur = { m: m, user: m[7].trim(), txt: m[8] }; raw.push(cur); }
+      else if (TS.test(line)) { cur = null; }
+      else if (cur) { cur.txt += '\n' + line; }
+    });
+    var dmy = false, mdy = false;
+    raw.forEach(function (r) {
+      if (r.m[1].length < 4) { if (+r.m[1] > 12) dmy = true; if (+r.m[2] > 12) mdy = true; }
+    });
+    var monthFirst = mdy && !dmy;
+    var out = [];
+    raw.forEach(function (r) {
+      var m = r.m, a = +m[1], b = +m[2], c = +m[3], y, mo, d;
+      if (m[1].length === 4) { y = a; mo = b; d = c; }
+      else if (monthFirst) { mo = a; d = b; y = c; }
+      else { d = a; mo = b; y = c; }
+      if (y < 100) y += 2000;
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return;
+      var h = +m[4];
+      if (m[6]) { h = (h % 12) + (/p/i.test(m[6]) ? 12 : 0); }
+      var ts = Date.UTC(y, mo - 1, d, h, +m[5]);
+      out.push({ user: r.user, txt: r.txt, ts: ts, day: Math.floor(Date.UTC(y, mo - 1, d) / 864e5), hour: h, wd: new Date(Date.UTC(y, mo - 1, d)).getUTCDay(), year: y });
+    });
+    out.sort(function (p, q) { return p.ts - q.ts; });
+    return out;
+  }
+
+  var STOP = new Set(('the and for you that this with have are was but not just its it\'s i\'m dont don\'t what when where who how why can will your they them then than from there their about would could should been were has had out all got get one too yes yeah okay ok lol haha hahaha like also really very now let any some only into over our his her she him ' +
+    'hai hain ka ki ko ke nahi nhi kya aur bhi toh tho hoga main mai mein tum yeh woh kar kr ho hu hun se ne me par pe kuch ye wo rha rhe rahe raha tha thi kaise kyun abhi bas ab koi sab apna mera tera hum aap lo na ha haan ji ' +
+    'message deleted omitted media image video sticker gif audio http https www com null').split(/\s+/));
+  var EMO = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+  var MEDIA = /<Media omitted>|\b(image|video|sticker|GIF|audio|document) omitted/i;
+  var LAUGH = /(\bha){2,}|\blol\b|\blmao\b|\bhehe|😂|🤣|\brofl/i;
+  var URLRE = /https?:\/\/\S+/i;
+
+  function inc(map, k, by) { map.set(k, (map.get(k) || 0) + (by || 1)); }
+  function top(map, n) { return Array.from(map.entries()).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n); }
+
+  function compute(msgs) {
+    var P = {}, hours = new Array(24).fill(0), wd = new Array(7).fill(0), days = new Map(), emo = new Map(), words = new Map();
+    function person(u) {
+      return P[u] || (P[u] = { name: u, n: 0, chars: 0, media: 0, links: 0, laughs: 0, q: 0, night: 0, morning: 0, starts: 0, enders: 0 });
+    }
+    msgs.forEach(function (m, i) {
+      var p = person(m.user), t = m.txt;
+      var isMedia = MEDIA.test(t);
+      p.n++; hours[m.hour]++; wd[m.wd]++; inc(days, m.day);
+      if (m.hour < 5) p.night++;
+      if (m.hour >= 5 && m.hour < 9) p.morning++;
+      if (isMedia) { p.media++; }
+      else {
+        p.chars += t.length;
+        if (URLRE.test(t)) p.links++;
+        if (LAUGH.test(t)) p.laughs++;
+        if (/\?/.test(t)) p.q++;
+        var e = t.match(EMO);
+        if (e) e.forEach(function (x) { inc(emo, x); });
+        t.toLowerCase().replace(/https?:\/\/\S+/g, ' ').split(/[^\p{L}\p{N}']+/u).forEach(function (w) {
+          if (w.length >= 3 && w.length <= 20 && !STOP.has(w) && !/^\d+$/.test(w)) inc(words, w);
+        });
+      }
+      var prev = msgs[i - 1];
+      if (!prev || m.ts - prev.ts >= 6 * 3600e3) {
+        p.starts++;
+        if (prev) person(prev.user).enders++;
+      }
+    });
+    var people = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.n - a.n; });
+    var dayKeys = Array.from(days.keys()).sort(function (a, b) { return a - b; });
+    var best = 1, run = 1, bestEnd = dayKeys[0];
+    for (var i = 1; i < dayKeys.length; i++) {
+      run = dayKeys[i] === dayKeys[i - 1] + 1 ? run + 1 : 1;
+      if (run > best) { best = run; bestEnd = dayKeys[i]; }
+    }
+    return {
+      total: msgs.length, people: people, hours: hours, wd: wd, days: days, activeDays: dayKeys.length,
+      streak: best, streakEnd: bestEnd, busiest: top(days, 1)[0], emo: top(emo, 6), words: top(words, 9),
+      first: dayKeys[0], last: dayKeys[dayKeys.length - 1]
+    };
+  }
+
+  function dayLabel(d, long) {
+    return new Date(d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: long ? 'long' : 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  function hourLabel(h) { return ((h % 12) || 12) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  function winner(people, fn, min) {
+    var best = null, bv = 0;
+    people.forEach(function (p) { var v = fn(p); if (v > bv && p.n >= (min || 1)) { bv = v; best = p; } });
+    return best ? { p: best, v: bv } : null;
+  }
+
+  function rainHTML(chars) {
+    var s = '', i;
+    for (i = 0; i < 16; i++) {
+      s += '<span style="left:' + Math.round((i * 37 + 5) % 96) + '%;animation-duration:' + (5 + (i * 7) % 5) + 's;animation-delay:-' + ((i * 13) % 9) + 's">' + chars[i % chars.length] + '</span>';
+    }
+    return '<div class="rain">' + s + '</div>';
+  }
+
+  function slides(S, groupName, periodLabel) {
+    var out = [], maxN = S.people[0].n, tot = S.total;
+    out.push('<p class="eyebrow">WhatsApp Wrapped</p><h1 class="big">' + esc(groupName) + '</h1><p class="sub">' + esc(periodLabel) + '. <b>' + fmt(tot) + '</b> messages from <b>' + S.people.length + '</b> people. Ready?</p>');
+    out.push('<p class="eyebrow">Together you sent</p><div class="big">' + cnt(tot) + '</div><p class="sub">messages in ' + esc(periodLabel.toLowerCase()) + '.</p><div class="stats"><div><strong>' + cnt(S.activeDays) + '</strong><span>days with chat</span></div><div><strong>' + cnt(tot / S.activeDays, 1) + '</strong><span>messages a day</span></div></div>');
+    var rows = S.people.slice(0, 5).map(function (p, i) {
+      return '<div class="bar"><span class="nm">' + esc(p.name) + '</span><span class="ct">' + fmt(p.n) + ' &middot; ' + Math.round(p.n / tot * 100) + '%</span><span class="tr"><i style="--d:' + i + ';width:' + (p.n / maxN * 100) + '%"></i></span></div>';
+    }).join('');
+    out.push('<p class="eyebrow">Top talkers</p><h2 class="mid">' + esc(S.people[0].name) + ' kept this chat alive.</h2><div class="bars">' + rows + '</div>');
+    var hmax = Math.max.apply(null, S.hours), peak = S.hours.indexOf(hmax);
+    out.push('<p class="eyebrow">Busiest hour</p><h2 class="big">' + hourLabel(peak) + '</h2><p class="sub">That is when the group was loudest, with <b>' + fmt(hmax) + '</b> messages in that hour across the period.</p><div class="hours">' +
+      S.hours.map(function (v, h) { return '<i class="' + (h === peak ? 'pk' : '') + '" style="--d:' + h + ';height:' + Math.max(3, v / hmax * 100) + '%"></i>'; }).join('') +
+      '</div><div class="hlab"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>');
+    var owl = winner(S.people, function (p) { return p.night; }), early = winner(S.people, function (p) { return p.morning; });
+    if (owl || early) {
+      out.push((owl ? rainHTML(['🌙', '⭐', '✨']) : rainHTML(['☀️', '🐦'])) + '<p class="eyebrow">Around the clock</p>' +
+        (owl ? '<h2 class="mid">Night owl: ' + esc(owl.p.name) + '</h2><p class="sub"><b>' + fmt(owl.v) + '</b> messages between midnight and 5 AM.</p>' : '') +
+        (early ? '<h2 class="mid">Early bird: ' + esc(early.p.name) + '</h2><p class="sub"><b>' + fmt(early.v) + '</b> messages between 5 and 9 AM.</p>' : ''));
+    }
+    var wmax = Math.max.apply(null, S.wd), wpk = S.wd.indexOf(wmax);
+    out.push('<p class="eyebrow">Biggest day</p><h2 class="mid">' + dayLabel(S.busiest[0], true) + '</h2><p class="sub">The group sent <b>' + cnt(S.busiest[1]) + '</b> messages in a single day.</p><p class="sub">Overall, <b>' + WD[wpk] + 's</b> were the loudest day of the week.</p>');
+    out.push('<p class="eyebrow">Longest streak</p><div class="big">' + cnt(S.streak) + (S.streak === 1 ? ' day' : ' days') + '</div><p class="sub">in a row with at least one message, ending ' + dayLabel(S.streakEnd) + '.</p>');
+    if (S.emo.length) {
+      out.push(rainHTML(S.emo.map(function (e) { return e[0]; })) + '<p class="eyebrow">Emoji of the group</p><h2 class="mid">' + S.emo[0][0] + ' took the crown.</h2><div class="emojis">' +
+        S.emo.map(function (e, i) { return '<div style="--d:' + i + '"><em>' + e[0] + '</em><span>' + fmt(e[1]) + '</span></div>'; }).join('') + '</div>');
+    }
+    if (S.words.length) {
+      out.push('<p class="eyebrow">Words you kept saying</p><h2 class="mid">The group vocabulary.</h2><div class="chips">' +
+        S.words.map(function (w, i) { return '<span class="chip ' + (i === 0 ? 't1' : i < 3 ? 't2' : '') + '" style="--d:' + i + '">' + esc(w[0]) + '<small>' + fmt(w[1]) + '</small></span>'; }).join('') + '</div>');
+    }
+    var st = winner(S.people, function (p) { return p.starts; }), en = winner(S.people, function (p) { return p.enders; });
+    if (st && en) {
+      out.push('<p class="eyebrow">Starting and ending</p><h2 class="mid">' + esc(st.p.name) + ' starts the chat.</h2><p class="sub">First to write after a 6 hour silence, <b>' + fmt(st.v) + '</b> times.</p><h2 class="mid">' + esc(en.p.name) + ' gets the last word.</h2><p class="sub">Their message was the last one before the group went quiet, <b>' + fmt(en.v) + '</b> times.</p>');
+    }
+    var A = [
+      ['Chatterbox', winner(S.people, function (p) { return p.n; }), 'messages'],
+      ['Laugh track', winner(S.people, function (p) { return p.laughs; }), 'laughs'],
+      ['Novelist', winner(S.people, function (p) { return p.n ? p.chars / p.n : 0; }, 20), 'chars'],
+      ['Photographer', winner(S.people, function (p) { return p.media; }), 'photos and clips'],
+      ['Link dropper', winner(S.people, function (p) { return p.links; }), 'links'],
+      ['Question mark', winner(S.people, function (p) { return p.q; }), 'questions']
+    ];
+    var di = 0;
+    var cells = A.map(function (a) {
+      if (!a[1]) return '';
+      var detail = a[0] === 'Novelist' ? Math.round(a[1].v) + ' characters per message' : fmt(a[1].v) + ' ' + a[2];
+      return '<div style="--d:' + (di++) + '"><small>' + a[0] + '</small><b>' + esc(a[1].p.name) + '</b><span>' + detail + '</span></div>';
+    }).join('');
+    out.push('<p class="eyebrow">The awards</p><h2 class="mid">Trophies, handed out.</h2><div class="awards">' + cells + '</div>');
+    var t3 = S.people.slice(0, 3).map(function (p, i) { return '<div class="bar"><span class="nm">' + (i + 1) + '. ' + esc(p.name) + '</span><span class="ct">' + fmt(p.n) + '</span></div>'; }).join('');
+    out.push('<p class="eyebrow">' + esc(periodLabel) + '</p><h2 class="mid">' + esc(groupName) + '</h2><div class="bars">' + t3 + '</div><div class="stats"><div><strong>' + fmt(tot) + '</strong><span>messages</span></div><div><strong>' + hourLabel(peak) + '</strong><span>peak hour</span></div>' +
+      (S.emo[0] ? '<div><strong>' + S.emo[0][0] + '</strong><span>top emoji</span></div>' : '') + (S.words[0] ? '<div><strong>' + esc(S.words[0][0]) + '</strong><span>top word</span></div>' : '') + '</div><button class="btn shareimg" type="button" id="shareImg">Share as image</button>');
+    return out;
+  }
+
+  var PAL = [['#ff5e3a', '#1a0b08'], ['#7b5cff', '#ffffff'], ['#c8f169', '#10150a'], ['#ff9ecb', '#2a0a1a'], ['#1b3a5c', '#f2f7ff'], ['#ffd23f', '#1c1600']];
+  var state = { msgs: [], name: 'Group chat', year: 'all', last: null };
+  var stage = $('#stage'), prog = $('#prog'), count = 0, cur = 0, els = [], rafs = [];
+
+  function render(year) {
+    state.year = year;
+    var list = year === 'all' ? state.msgs : state.msgs.filter(function (m) { return String(m.year) === year; });
+    if (!list.length) return;
+    var S = compute(list);
+    var y1 = new Date(S.first * 864e5).getUTCFullYear(), y2 = new Date(S.last * 864e5).getUTCFullYear();
+    var label = year === 'all' ? (y1 === y2 ? String(y1) : 'All time') : year;
+    var html = slides(S, state.name, label);
+    state.last = { S: S, label: label };
+    count = html.length;
+    Array.prototype.forEach.call(stage.querySelectorAll('.slide'), function (n) { n.remove(); });
+    html.forEach(function (h, i) {
+      var c = PAL[i % PAL.length], s = document.createElement('section');
+      s.className = 'slide'; s.style.setProperty('--sbg', c[0]); s.style.setProperty('--sfg', c[1]);
+      s.innerHTML = '<div class="blob b1"></div><div class="blob b2"></div>' + h;
+      var k = 0;
+      Array.prototype.forEach.call(s.children, function (ch) {
+        if (ch.classList.contains('blob') || ch.classList.contains('rain')) return;
+        ch.classList.add('rv'); ch.style.setProperty('--i', k++);
+      });
+      stage.appendChild(s);
+    });
+    els = Array.prototype.slice.call(stage.querySelectorAll('.slide'));
+    prog.innerHTML = html.map(function () { return '<i><b></b></i>'; }).join('');
+    show(0);
+  }
+
+  function countUp(slide) {
+    rafs.forEach(cancelAnimationFrame); rafs = [];
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Array.prototype.forEach.call(slide.querySelectorAll('[data-count]'), function (el) {
+      var to = +el.getAttribute('data-count'), dec = +el.getAttribute('data-dec') || 0;
+      var write = function (v) { el.textContent = dec ? v.toFixed(dec) : fmt(Math.round(v)); };
+      if (reduce) { write(to); return; }
+      write(0);
+      var t0 = null;
+      function tick(t) {
+        if (t0 === null) t0 = t;
+        var p = Math.min(1, (t - t0 - 250) / 1300);
+        if (p < 0) p = 0;
+        write(to * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) rafs.push(requestAnimationFrame(tick)); else write(to);
+      }
+      rafs.push(requestAnimationFrame(tick));
+    });
+  }
+
+  function show(i) {
+    cur = i;
+    stage.style.setProperty('--pfg', els[i].style.getPropertyValue('--sfg'));
+    els.forEach(function (s, j) { s.classList.toggle('on', j === i); s.classList.toggle('past', j < i); });
+    Array.prototype.forEach.call(prog.children, function (el, j) { el.className = j < i ? 'done' : ''; });
+    void prog.offsetWidth;
+    prog.children[i].className = i === count - 1 ? 'done' : 'cur';
+    countUp(els[i]);
+  }
+  function next() { if (cur < count - 1) show(cur + 1); }
+  function prev() { if (cur > 0) show(cur - 1); }
+  prog.addEventListener('animationend', function (e) { if (e.target.parentNode.className === 'cur') next(); });
+
+  /* tap zones, hold to pause, swipe */
+  var down = null, holdT = null, held = false;
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button')) return;
+    down = { x: e.clientX, y: e.clientY }; held = false;
+    clearTimeout(holdT);
+    holdT = setTimeout(function () { held = true; stage.classList.add('paused'); }, 220);
+  });
+  function release(e, cancel) {
+    clearTimeout(holdT);
+    if (!down) return;
+    var dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+    stage.classList.remove('paused');
+    if (cancel || held) return;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? next() : prev(); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      var r = stage.getBoundingClientRect();
+      (e.clientX - r.left) < r.width * 0.33 ? prev() : next();
+    }
+  }
+  stage.addEventListener('pointerup', function (e) { release(e, false); });
+  stage.addEventListener('pointercancel', function (e) { release(e, true); });
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if ($('#story').hidden) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+  stage.addEventListener('click', function (e) { if (e.target.closest('#shareImg')) shareImage(); });
+
+  /* share as image */
+  function shareImage() {
+    var d = state.last; if (!d) return;
+    var S = d.S, c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    var x = c.getContext('2d'), F = '"Bricolage Grotesque", "Arial Black", Arial, sans-serif', B = '"DM Sans", Arial, sans-serif';
+    x.fillStyle = '#ff5e3a'; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = 'rgba(26,11,8,.1)'; x.beginPath(); x.arc(980, 120, 380, 0, 7); x.fill();
+    x.beginPath(); x.arc(60, 1850, 320, 0, 7); x.fill();
+    x.fillStyle = '#1a0b08'; x.textBaseline = 'alphabetic';
+    x.font = '700 34px ' + B; x.fillText('WHATSAPP WRAPPED  ·  ' + d.label.toUpperCase(), 90, 170);
+    var size = 150; x.font = '800 ' + size + 'px ' + F;
+    while (x.measureText(state.name).width > 900 && size > 50) { size -= 6; x.font = '800 ' + size + 'px ' + F; }
+    x.fillText(state.name, 90, 170 + size + 30);
+    var y = 560, max = S.people[0].n;
+    x.font = '700 36px ' + B; x.fillText('TOP TALKERS', 90, y - 40);
+    S.people.slice(0, 3).forEach(function (p, i) {
+      x.font = '800 62px ' + F; var nm = (i + 1) + '. ' + p.name;
+      while (x.measureText(nm).width > 700 && nm.length > 6) nm = nm.slice(0, -2);
+      x.fillText(nm, 90, y + i * 190);
+      x.font = '700 44px ' + B; x.textAlign = 'right'; x.fillText(fmt(p.n), 990, y + i * 190); x.textAlign = 'left';
+      x.fillStyle = 'rgba(26,11,8,.18)'; x.fillRect(90, y + 24 + i * 190, 900, 26);
+      x.fillStyle = '#1a0b08'; x.fillRect(90, y + 24 + i * 190, 900 * p.n / max, 26);
+    });
+    var hmax = Math.max.apply(null, S.hours), peak = S.hours.indexOf(hmax);
+    var stats = [[fmt(S.total), 'messages'], [hourLabel(peak), 'peak hour'], [S.streak + ' days', 'longest streak']];
+    if (S.emo[0]) stats.push([S.emo[0][0], 'top emoji']);
+    stats.forEach(function (s, i) {
+      var cx = 90 + (i % 2) * 450, cy = 1230 + Math.floor(i / 2) * 230;
+      x.font = '800 96px ' + F; x.fillText(s[0], cx, cy);
+      x.font = '700 34px ' + B; x.fillText(s[1].toUpperCase(), cx, cy + 50);
+    });
+    x.font = '500 32px ' + B; x.fillText('Made with Group Chat Wrapped', 90, 1840);
+    c.toBlob(function (b) {
+      var f = new File([b], 'group-wrapped.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: state.name + ' Wrapped' }).catch(function () {}); }
+      else { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'group-wrapped.png'; document.body.appendChild(a); a.click(); a.remove(); }
+    }, 'image/png');
+  }
+
+  function start(text, name) {
+    var msgs = parse(text);
+    if (msgs.length < 20) {
+      $('#err').textContent = 'That file did not look like a WhatsApp chat export. Export the chat from the group menu and choose the .txt or .zip file.';
+      return;
+    }
+    $('#err').textContent = '';
+    state.msgs = msgs; state.name = name || 'Group chat';
+    var years = Array.from(new Set(msgs.map(function (m) { return m.year; }))).sort();
+    var sel = $('#yearSel');
+    sel.innerHTML = '<option value="all">All time</option>' + years.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('');
+    var pick = years.length > 1 ? String(years[years.length - 1]) : 'all';
+    sel.value = pick;
+    $('#landing').hidden = true; $('#story').hidden = false;
+    render(pick);
+  }
+  $('#yearSel').addEventListener('change', function (e) { render(e.target.value); });
+  $('#rename').addEventListener('click', function () {
+    var n = prompt('Group name', state.name);
+    if (n && n.trim()) { state.name = n.trim(); render(state.year); }
+  });
+  $('#again').addEventListener('click', function () { $('#story').hidden = true; $('#landing').hidden = false; $('#file').value = ''; });
+
+  /* minimal zip reader (no libraries): finds the biggest .txt inside */
+  async function readZip(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), i = buf.byteLength - 22;
+    while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--;
+    if (i < 0) throw new Error('zip');
+    var n = dv.getUint16(i + 10, true), off = dv.getUint32(i + 16, true), best = null, dec = new TextDecoder();
+    for (var k = 0; k < n; k++) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), el = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lh = dv.getUint32(off + 42, true);
+      var nm = dec.decode(u8.subarray(off + 46, off + 46 + nl));
+      if (/\.txt$/i.test(nm) && !/__MACOSX/.test(nm) && (!best || csize > best.csize)) best = { name: nm, method: method, csize: csize, lh: lh };
+      off += 46 + nl + el + cl;
+    }
+    if (!best) throw new Error('notxt');
+    var start = best.lh + 30 + dv.getUint16(best.lh + 26, true) + dv.getUint16(best.lh + 28, true);
+    var data = u8.subarray(start, start + best.csize), bytes;
+    if (best.method === 0) bytes = data;
+    else if (best.method === 8) bytes = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    else throw new Error('method');
+    return { text: dec.decode(bytes), name: best.name.split('/').pop() };
+  }
+
+  function cleanName(n) {
+    n = n.replace(/\.(txt|zip)$/i, '').replace(/^WhatsApp Chat( with|\s*-)?\s*/i, '').trim();
+    return /^_?chat$/i.test(n) || !n ? 'Group chat' : n;
+  }
+  async function readFile(f) {
+    if (!f) return;
+    try {
+      var isZip = /\.zip$/i.test(f.name) || /zip/.test(f.type);
+      if (isZip) {
+        var z = await readZip(await f.arrayBuffer());
+        var nm = cleanName(z.name); if (nm === 'Group chat') nm = cleanName(f.name);
+        start(z.text, nm);
+      } else { start(await f.text(), cleanName(f.name)); }
+    } catch (err) {
+      $('#err').textContent = err && err.message === 'notxt' ? 'No chat .txt found inside that zip.' : 'Could not read that file. If it is a zip, unzip it and pick the .txt inside.';
+    }
+  }
+  $('#file').addEventListener('change', function (e) { readFile(e.target.files[0]); });
+  var drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { readFile(e.dataTransfer.files[0]); });
+  $('#demoBtn').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); start(demo(), 'The Late Crew'); });
+
+  /* Android "Share to this app" target (service worker stores the file) */
+  if (/[?&]shared=1/.test(location.search) && window.caches) {
+    caches.open('shared-v1').then(function (c) {
+      return c.match('shared-file').then(function (r) {
+        if (!r) return;
+        return r.blob().then(function (b) {
+          var f = new File([b], decodeURIComponent(r.headers.get('x-name') || 'chat.txt'), { type: b.type });
+          c.delete('shared-file'); history.replaceState(null, '', location.pathname);
+          readFile(f);
+        });
+      });
+    });
+  }
+
+  /* sample chat in the real Android export format */
+  function demo() {
+    var seed = 7; function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    var who = ['Aarav', 'Meera', 'Kabir', 'Isha', 'Rohan'], wts = [0.3, 0.26, 0.18, 0.15, 0.11];
+    var lines = ['Messages and calls are end-to-end encrypted.'];
+    var talk = ['biryani tonight?', 'who is driving on saturday', 'reached home', 'send the pics yaar', 'that match was unreal', 'bro what', 'omg 😂', 'plan for sunday?', 'I am so tired today', 'did you see the new trailer', 'movie night at mine', 'who has the tickets?', 'happy birthday 🎂🎉', 'good morning everyone', 'hahaha stop it', 'okay but seriously where are we eating', 'leaving in 10 minutes', 'this is the funniest thing ever 🤣', 'can someone share the location', 'netflix password again?', 'pizza or biryani?', 'lets do a trip next month', 'sending the link https://example.com/trip', 'bring the speaker 🔊', 'late again 😅', 'I will be there in five'];
+    function pick() { var r = rnd(), a = 0; for (var i = 0; i < who.length; i++) { a += wts[i]; if (r < a) return who[i]; } return who[0]; }
+    var start = Date.UTC(2026, 0, 1);
+    for (var d = 0; d < 335; d++) {
+      if (rnd() < 0.12) continue;
+      var dt = new Date(start + d * 864e5), n = Math.floor(rnd() * 18) + (dt.getUTCDay() === 6 ? 25 : 6);
+      if (d === 190) n = 140;
+      var hr = 8 + Math.floor(rnd() * 4);
+      for (var k = 0; k < n; k++) {
+        hr += rnd() < 0.15 ? 2 : 0; var mi = Math.floor(rnd() * 60);
+        var h = rnd() < 0.2 ? Math.floor(rnd() * 5) : Math.min(23, hr + Math.floor(rnd() * 12));
+        var u = pick(), t = rnd() < 0.08 ? '<Media omitted>' : talk[Math.floor(rnd() * talk.length)];
+        lines.push([('0' + dt.getUTCDate()).slice(-2), ('0' + (dt.getUTCMonth() + 1)).slice(-2), dt.getUTCFullYear()].join('/') + ', ' + ('0' + h).slice(-2) + ':' + ('0' + mi).slice(-2) + ' - ' + u + ': ' + t);
+      }
+    }
+    return lines.join('\n');
+  }
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>
