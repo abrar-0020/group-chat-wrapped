@@ -156,8 +156,9 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
       <span class="btn">Choose file</span>
       <button class="btn ghost" type="button" id="demoBtn">Try with sample chat</button>
     </span>
-    <input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" hidden>
+    <input id="file" type="file" accept=".txt,.zip" hidden>
   </label>
+  <p id="igTip" hidden style="margin:10px 0 0;padding:12px 14px;border:1px solid #ff5e3a;border-radius:12px;background:#1f1410;color:#f5f2ec">You are inside Instagram's browser — it only lets you pick photos here. Tap <b>⋮</b> at the top right, then <b>Open in external browser</b> (Chrome), then tap Choose file.</p>
   <p id="err" role="status"></p>
   <ol class="steps">
     <li><b>1. Open the group</b>Tap the group name at the top.</li>
@@ -612,6 +613,11 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
   }
   async function readFile(f) {
     if (!f) return;
+    if (!/\.(txt|zip)$/i.test(f.name)) {
+      $('#err').textContent = 'That is not a chat file — it looks like a photo. Pick the .txt or .zip file from your WhatsApp export (Export chat, Without media). If you are inside Instagram, tap ⋮ at the top right and open this page in Chrome first.';
+      $('#file').value = '';
+      return;
+    }
     try {
       var isZip = /\.zip$/i.test(f.name) || /zip/.test(f.type);
       if (isZip) {
@@ -624,6 +630,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     }
   }
   $('#file').addEventListener('change', function (e) { readFile(e.target.files[0]); });
+  if (/Instagram/i.test(navigator.userAgent || '')) { var t = $('#igTip'); if (t) t.hidden = false; }
   var drop = $('#drop');
   ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
