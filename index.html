@@ -129,6 +129,14 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
 @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .shareimg { background: var(--sfg); color: var(--sbg); align-self: flex-start; margin-top: 6px; position: relative; z-index: 2; }
 .hint { font-size: 13px; color: var(--mute); text-align: center; margin: 0; }
+.foot { width: 100%; max-width: 720px; margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; color: var(--mute); font-size: 14px; }
+.foot details { background: var(--panel); border-radius: 12px; padding: 12px 16px; }
+.foot summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+.foot h3 { font-size: 14px; color: var(--ink); margin: 14px 0 2px; }
+.foot p { margin: 6px 0 0; }
+.foot ul { margin: 6px 0 0; padding-left: 20px; }
+.foot li { margin: 3px 0; }
+.foot small { font-size: 12px; opacity: .8; }
 @media (prefers-reduced-motion: reduce) {
   .blob, .rain span, h1.hero span { animation: none !important; }
   .slide.on > .rv, .slide.on .chip, .slide.on .emojis div, .slide.on .awards div, .slide.on .bar .tr i, .slide.on .hours i { animation-duration: .01s !important; animation-delay: 0s !important; }
@@ -170,8 +178,41 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
   <div class="stage" id="stage">
     <div class="prog" id="prog"></div>
   </div>
-  <p class="hint">Tap right or left to move. Hold to pause. Last slide has a share button.</p>
+  <p class="hint">Tap right or left to move. Hold to pause. The last slide has share buttons.</p>
 </section>
+
+<footer class="foot">
+  <details>
+    <summary>About</summary>
+    <p>Group Chat Wrapped turns a WhatsApp chat export into an animated, story-style summary: who talks the most, the busiest hour, longest streak, favourite emojis and more. It is a free, independent project made for fun.</p>
+    <p>It is not affiliated with, endorsed by or sponsored by WhatsApp or Meta. WhatsApp is a trademark of its owner.</p>
+  </details>
+  <details>
+    <summary>Privacy Policy</summary>
+    <p><small>Last updated: 3 December 2026</small></p>
+    <h3>Your chat stays on your device</h3>
+    <p>When you choose a chat file, it is read and analysed inside your own browser. The chat is never uploaded to any server, and we do not have access to it. We do not keep your messages after you close or reload the page.</p>
+    <h3>What we collect</h3>
+    <p>Nothing. There are no accounts, no sign-in, no advertising and no analytics or tracking in this app.</p>
+    <h3>What is stored on your device</h3>
+    <ul>
+      <li>The app files, saved by your browser so the app can open quickly and work offline once installed.</li>
+      <li>On Android, if you use "Share to this app", the shared chat file is held briefly so the app can open it, then removed.</li>
+    </ul>
+    <h3>Sharing your wrap</h3>
+    <ul>
+      <li><b>Share as image</b> creates a picture on your device. You decide where to send it.</li>
+      <li><b>Share animated story</b> creates a link that contains summary statistics only: the group name, people's names, message counts and top emojis and words. It does not contain your messages. The information sits in the link itself and is not sent to us, but anyone who has the link can see it, so share it only with people you trust.</li>
+    </ul>
+    <h3>Third parties</h3>
+    <p>The app loads its fonts from Google Fonts, so Google may receive your IP address when the page loads. The site host may also keep standard server logs of visits. We do not control these services; please see their own privacy policies.</p>
+    <h3>Names in your chat</h3>
+    <p>Your chat includes other people's names and messages. Please share your wrap only in ways your group would be comfortable with.</p>
+    <h3>Changes</h3>
+    <p>If this policy changes, the updated version and date will appear here.</p>
+  </details>
+  <small>&copy; 2026 Group Chat Wrapped. Made for fun, not affiliated with WhatsApp or Meta.</small>
+</footer>
 
 <script>
 (function () {
@@ -290,7 +331,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
 
   function slides(S, groupName, periodLabel) {
     var out = [], maxN = S.people[0].n, tot = S.total;
-    out.push('<p class="eyebrow">WhatsApp Wrapped</p><h1 class="big">' + esc(groupName) + '</h1><p class="sub">' + esc(periodLabel) + '. <b>' + fmt(tot) + '</b> messages from <b>' + S.people.length + '</b> people. Ready?</p>');
+    out.push('<p class="eyebrow">WhatsApp Wrapped</p><h1 class="big">' + esc(groupName) + '</h1><p class="sub">' + esc(periodLabel) + '. <b>' + fmt(tot) + '</b> messages from <b>' + (S.pc || S.people.length) + '</b> people. Ready?</p>');
     out.push('<p class="eyebrow">Together you sent</p><div class="big">' + cnt(tot) + '</div><p class="sub">messages in ' + esc(periodLabel.toLowerCase()) + '.</p><div class="stats"><div><strong>' + cnt(S.activeDays) + '</strong><span>days with chat</span></div><div><strong>' + cnt(tot / S.activeDays, 1) + '</strong><span>messages a day</span></div></div>');
     var rows = S.people.slice(0, 5).map(function (p, i) {
       return '<div class="bar"><span class="nm">' + esc(p.name) + '</span><span class="ct">' + fmt(p.n) + ' &middot; ' + Math.round(p.n / tot * 100) + '%</span><span class="tr"><i style="--d:' + i + ';width:' + (p.n / maxN * 100) + '%"></i></span></div>';
@@ -338,7 +379,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     out.push('<p class="eyebrow">The awards</p><h2 class="mid">Trophies, handed out.</h2><div class="awards">' + cells + '</div>');
     var t3 = S.people.slice(0, 3).map(function (p, i) { return '<div class="bar"><span class="nm">' + (i + 1) + '. ' + esc(p.name) + '</span><span class="ct">' + fmt(p.n) + '</span></div>'; }).join('');
     out.push('<p class="eyebrow">' + esc(periodLabel) + '</p><h2 class="mid">' + esc(groupName) + '</h2><div class="bars">' + t3 + '</div><div class="stats"><div><strong>' + fmt(tot) + '</strong><span>messages</span></div><div><strong>' + hourLabel(peak) + '</strong><span>peak hour</span></div>' +
-      (S.emo[0] ? '<div><strong>' + S.emo[0][0] + '</strong><span>top emoji</span></div>' : '') + (S.words[0] ? '<div><strong>' + esc(S.words[0][0]) + '</strong><span>top word</span></div>' : '') + '</div><button class="btn shareimg" type="button" id="shareImg">Share as image</button>');
+      (S.emo[0] ? '<div><strong>' + S.emo[0][0] + '</strong><span>top emoji</span></div>' : '') + (S.words[0] ? '<div><strong>' + esc(S.words[0][0]) + '</strong><span>top word</span></div>' : '') + '</div><button class="btn shareimg" type="button" id="shareImg">Share as image</button><button class="btn shareimg" type="button" id="shareLink">Share animated story</button>');
     return out;
   }
 
@@ -353,6 +394,10 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     var S = compute(list);
     var y1 = new Date(S.first * 864e5).getUTCFullYear(), y2 = new Date(S.last * 864e5).getUTCFullYear();
     var label = year === 'all' ? (y1 === y2 ? String(y1) : 'All time') : year;
+    draw(S, label);
+  }
+
+  function draw(S, label) {
     var html = slides(S, state.name, label);
     state.last = { S: S, label: label };
     count = html.length;
@@ -434,7 +479,48 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
   });
-  stage.addEventListener('click', function (e) { if (e.target.closest('#shareImg')) shareImage(); });
+  stage.addEventListener('click', function (e) {
+    if (e.target.closest('#shareImg')) shareImage();
+    if (e.target.closest('#shareLink')) shareLink();
+  });
+
+  /* share the full animated story as a link: only summary stats go into the URL hash (never sent to a server) */
+  function b64e(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64d(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var s = atob(str), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  async function packStory() {
+    var d = state.last, S = d.S;
+    var o = { v: 1, n: state.name, l: d.label, t: S.total, ad: S.activeDays, sk: S.streak, se: S.streakEnd, b: S.busiest, h: S.hours, w: S.wd, e: S.emo, wo: S.words, pc: S.pc || S.people.length,
+      p: S.people.slice(0, 30).map(function (p) { return [p.name, p.n, p.chars, p.media, p.links, p.laughs, p.q, p.night, p.morning, p.starts, p.enders]; }) };
+    var bytes = new TextEncoder().encode(JSON.stringify(o));
+    if (window.CompressionStream) {
+      var buf = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+      return 'z' + b64e(new Uint8Array(buf));
+    }
+    return 'r' + b64e(bytes);
+  }
+  async function unpackStory(str) {
+    var bytes = b64d(str.slice(1));
+    if (str.charAt(0) === 'z') bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    var o = JSON.parse(new TextDecoder().decode(bytes));
+    if (o.v !== 1 || !o.p || !o.p.length) throw new Error('bad');
+    var people = o.p.map(function (a) { return { name: String(a[0]), n: +a[1], chars: +a[2], media: +a[3], links: +a[4], laughs: +a[5], q: +a[6], night: +a[7], morning: +a[8], starts: +a[9], enders: +a[10] }; });
+    return { name: String(o.n), label: String(o.l), S: { total: +o.t, people: people, pc: +o.pc, hours: o.h, wd: o.w, activeDays: +o.ad, streak: +o.sk, streakEnd: +o.se, busiest: o.b, emo: o.e, words: o.wo } };
+  }
+  async function shareLink() {
+    var btn = $('#shareLink'), url;
+    try { url = location.href.split('#')[0] + '#s=' + await packStory(); } catch (err) { btn.textContent = 'Could not make link'; return; }
+    if (navigator.share) { navigator.share({ title: state.name + ' Wrapped', text: 'Watch our group chat Wrapped', url: url }).catch(function () {}); return; }
+    try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied!'; }
+    catch (err) { prompt('Copy this link', url); }
+  }
+  if (/^#s=/.test(location.hash)) {
+    unpackStory(location.hash.slice(3)).then(function (r) {
+      state.name = r.name; state.shared = true;
+      $('#yearSel').hidden = true; $('#rename').hidden = true; $('#again').textContent = 'Make your own';
+      $('#landing').hidden = true; $('#story').hidden = false;
+      draw(r.S, r.label);
+    }).catch(function () { $('#err').textContent = 'That story link looks broken. Ask your friend to share it again.'; });
+  }
 
   /* share as image */
   function shareImage() {
@@ -496,7 +582,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     var n = prompt('Group name', state.name);
     if (n && n.trim()) { state.name = n.trim(); render(state.year); }
   });
-  $('#again').addEventListener('click', function () { $('#story').hidden = true; $('#landing').hidden = false; $('#file').value = ''; });
+  $('#again').addEventListener('click', function () { if (state.shared) { history.replaceState(null, '', location.href.split('#')[0]); location.reload(); return; } $('#story').hidden = true; $('#landing').hidden = false; $('#file').value = ''; });
 
   /* minimal zip reader (no libraries): finds the biggest .txt inside */
   async function readZip(buf) {
