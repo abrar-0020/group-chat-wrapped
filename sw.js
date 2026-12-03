@@ -1,4 +1,4 @@
-var CACHE = 'wrapped-v5';
+var CACHE = 'wrapped-v6';
 var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {

@@ -142,6 +142,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
   .slide.on > .rv, .slide.on .chip, .slide.on .emojis div, .slide.on .awards div, .slide.on .bar .tr i, .slide.on .hours i { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
 </style>
+<script data-goatcounter="https://groupchatwrapped.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -194,7 +195,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     <h3>Your chat stays on your device</h3>
     <p>When you choose a chat file, it is read and analysed inside your own browser. The chat is never uploaded to any server, and we do not have access to it. We do not keep your messages after you close or reload the page.</p>
     <h3>What we collect</h3>
-    <p>Nothing. There are no accounts, no sign-in, no advertising and no analytics or tracking in this app.</p>
+    <p>Only a visit count. A privacy-friendly counter (GoatCounter, no cookies) counts how many people opened the app and how many made a Wrapped. It does not collect your chat, messages, names or any personal details, and the count is private — only the owner can see it. There are no accounts, no sign-in and no advertising in this app.</p>
     <h3>What is stored on your device</h3>
     <ul>
       <li>The app files, saved by your browser so the app can open quickly and work offline once installed.</li>
@@ -577,6 +578,7 @@ h1.hero .a { background: #ff5e3a; animation-delay: .15s; } h1.hero .b { backgrou
     sel.value = pick;
     $('#landing').hidden = true; $('#story').hidden = false;
     render(pick);
+    try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'wrapped-generated' }); } catch (e) {}
   }
   $('#yearSel').addEventListener('change', function (e) { render(e.target.value); });
   $('#rename').addEventListener('click', function () {
